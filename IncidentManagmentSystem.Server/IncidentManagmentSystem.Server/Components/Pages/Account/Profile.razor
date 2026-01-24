@@ -1,0 +1,155 @@
+@page "/Account/Profile"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@using IncidentManagmentSystem.Server.DTOs.User
+@using IncidentManagmentSystem.Server.Services
+@attribute [Authorize]
+@inject IUserService UserService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Mój profil</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card mt-4">
+            <div class="card-header">
+                <h3 class="text-center mb-0">Mój profil</h3>
+            </div>
+            <div class="card-body">
+                @if (isLoading)
+                {
+                    <div class="text-center">
+                        <span class="spinner-border"></span>
+                    </div>
+                }
+                else if (user == null)
+                {
+                    <div class="alert alert-danger">Nie udało się załadować profilu</div>
+                }
+                else
+                {
+                    <EditForm Model="@model" OnValidSubmit="HandleSubmit">
+                        <DataAnnotationsValidator/>
+
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger">@errorMessage</div>
+                        }
+                        @if (!string.IsNullOrEmpty(successMessage))
+                        {
+                            <div class="alert alert-success">@successMessage</div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="text" class="form-control" value="@user.Email" disabled/>
+                            <small class="text-muted">Email nie może być zmieniony</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Imię</label>
+                            <InputText @bind-Value="model.FirstName" class="form-control"/>
+                            <ValidationMessage For="@(() => model.FirstName)"/>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nazwisko</label>
+                            <InputText @bind-Value="model.LastName" class="form-control"/>
+                            <ValidationMessage For="@(() => model.LastName)"/>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Departament</label>
+                            <input type="text" class="form-control" value="@user.Department" disabled/>
+                            <small class="text-muted">Deparatment nie może być zmieniony</small>
+                        </div>
+
+                        <hr/>
+                        <h5>Zmiana hasła <small class="text-muted">(opcjonalnie)</small></h5>
+
+                        <div class="mb-3">
+                            <label class="form-label">Aktualne hasło</label>
+                            <InputText type="password" @bind-Value="model.CurrentPassword" class="form-control"/>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nowe hasło</label>
+                            <InputText type="password" @bind-Value="model.NewPassword" class="form-control"/>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm"></span>
+                                <span> Zapisywanie...</span>
+                            }
+                            else
+                            {
+                                <span>Zapisz zmiany</span>
+                            }
+                        </button>
+                    </EditForm>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private UserDto? user;
+
+    private UpdateProfileDto model { get; set; } = new();
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? errorMessage;
+    private string? successMessage;
+    private int currentUserId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userIdClaim = authState.User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out currentUserId))
+        {
+            NavigationManager.NavigateTo("/Account/Login");
+            return;
+        }
+
+        user = await UserService.GetUserByIdAsync(currentUserId);
+
+        if (user != null)
+        {
+            model.FirstName = user.FirstName;
+            model.LastName = user.LastName;
+        }
+
+        isLoading = false;
+    }
+
+    private async Task HandleSubmit()
+    {
+        isSaving = true;
+        errorMessage = null;
+        successMessage = null;
+
+        var (success, error) = await UserService.UpdateProfileAsync(currentUserId, model);
+
+        if (success)
+        {
+            successMessage = "Profil został zaktualizowany";
+            model.CurrentPassword = null;
+            model.NewPassword = null;
+            user = await UserService.GetUserByIdAsync(currentUserId);
+        }
+        else
+        {
+            errorMessage = error;
+        }
+
+        isSaving = false;
+    }
+}
