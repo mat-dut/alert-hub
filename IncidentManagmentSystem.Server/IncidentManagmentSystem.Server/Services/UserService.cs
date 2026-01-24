@@ -127,6 +127,38 @@ public class UserService : IUserService
         return (true, null);
     }
 
+    public async Task<(bool Success, string? Error)> UpdateProfileAsync(int id, UpdateProfileDto dto)
+    {
+        var user = await _userManager.FindByIdAsync(id.ToString());
+        if (user == null)
+        {
+            return (false, "Użytkownik nie został znaleziony");
+        }
+        
+        user.FirstName = dto.FirstName;
+        user.LastName = dto.LastName;
+        
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            return (false, $"Nie udało się zaktualizować profilu: {errors}");
+        }
+        
+        if (!string.IsNullOrEmpty(dto.NewPassword) && !string.IsNullOrEmpty(dto.CurrentPassword))
+        {
+            var passwordResult = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+
+            if (!passwordResult.Succeeded)
+            {
+                var errors = string.Join(", ", passwordResult.Errors.Select(e => e.Description));
+                return (false, $"Profil zaktualizowany, ale zmiana hasła nie powiodła się: {errors}");
+            }
+        }
+
+        return (true, null);
+    }
+
     private static UserDto MapToDto(User user)
     {
         return new UserDto
