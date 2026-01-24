@@ -1,4 +1,5 @@
 using IncidentManagmentSystem.Server.DTOs.User;
+using IncidentManagmentSystem.Server.Interfaces;
 using IncidentManagmentSystem.Server.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public class UserService : IUserService
     {
         var users = await _userManager.Users
             .OrderByDescending(u => u.CreatedAt)
+            .AsNoTracking()
             .ToListAsync();
 
         return users.Select(MapToDto).ToList();
@@ -25,7 +27,8 @@ public class UserService : IUserService
 
     public async Task<UserDto?> GetUserByIdAsync(int id)
     {
-        var user = await _userManager.FindByIdAsync(id.ToString());
+        var user = await _userManager
+            .FindByIdAsync(id.ToString());
         return user == null ? null : MapToDto(user);
     }
 

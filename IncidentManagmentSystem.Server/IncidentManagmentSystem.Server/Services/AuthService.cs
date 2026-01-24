@@ -1,4 +1,5 @@
 using IncidentManagmentSystem.Server.DTOs.Auth;
+using IncidentManagmentSystem.Server.Interfaces;
 using IncidentManagmentSystem.Server.Models;
 using IncidentManagmentSystem.Server.Models.Enums;
 using Microsoft.AspNetCore.Identity;

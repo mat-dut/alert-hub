@@ -1,0 +1,142 @@
+﻿@page "/CreateTicket/TicketCreation"
+@using IncidentManagmentSystem.Server.DTOs.CreateTicket
+@using IncidentManagmentSystem.Server.Interfaces
+@using IncidentManagmentSystem.Server.Models.Enums
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject NavigationManager NavigationManager
+@inject IIncidentRepository IncidentRepository
+
+<PageTitle>Zgłoś incydent - Alert Hub</PageTitle>
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-0">Zgłoś incydent</h4>
+        </div>
+        <div class="card-body">
+            <EditForm Model="_model" OnValidSubmit="HandleSubmit" FormName="CreateIncidentForm">
+                <AntiforgeryToken />
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">Tytuł</label>
+                    <InputText class="form-control" @bind-Value="_model.Title" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Opis</label>
+                    <InputTextArea class="form-control" @bind-Value="_model.Description" rows="5" />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Kategoria</label>
+                        <InputSelect class="form-select" TValue="Category" @bind-Value="_model.Category">
+                            @foreach (var v in Enum.GetValues<Category>())
+                            {
+                                <option value="@v">@v.ToString()</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Priorytet</label>
+                        <InputSelect class="form-select" TValue="Priority" @bind-Value="_model.Priority">
+                            @foreach (var v in Enum.GetValues<Priority>())
+                            {
+                                <option value="@v">@v.ToString()</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Poziom wpływu</label>
+                        <InputSelect class="form-select" TValue="ImpactLevel" @bind-Value="_model.ImpactLevel">
+                            @foreach (var v in Enum.GetValues<ImpactLevel>())
+                            {
+                                <option value="@v">@v.ToString()</option>
+                            }
+                        </InputSelect>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Dotknięte systemy</label>
+                    <InputText class="form-control" @bind-Value="_model.AffectedSystems" />
+                </div>
+
+                <div class="d-flex justify-content-end">
+                    <button class="btn btn-secondary me-2" type="button" @onclick='() => NavigationManager.NavigateTo("/")'>Anuluj</button>
+                    <button class="btn btn-primary" type="submit" disabled="@_isSubmitting">
+                        @if (_isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        <span>@(_isSubmitting ? "Wysyłanie..." : "Zgłoś")</span>
+                    </button>
+                </div>
+            </EditForm>
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="alert alert-danger mt-3">@_error</div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private CreateIncidentDto _model { get; set; } = new();
+
+    [CascadingParameter]
+    private Task<AuthenticationState> _authenticationStateTask { get; set; } = default!;
+
+    private bool _isSubmitting;
+    private string? _error;
+
+    private async Task HandleSubmit()
+    {
+        _isSubmitting = true;
+        _error = null;
+
+        try
+        {
+            var authState = await _authenticationStateTask;
+            var user = authState.User;
+
+            if (user?.Identity?.IsAuthenticated != true)
+            {
+                _error = "Użytkownik nie jest uwierzytelniony.";
+                return;
+            }
+
+            // Pobierz ID użytkownika z ClaimsPrincipal
+            var userIdClaim = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                _error = "Nie udało się pobrać ID użytkownika.";
+                return;
+            }
+
+            // Przypisz ID raportującego użytkownika do modelu
+            _model.ReportedById = userId;
+
+            // Zapisz incydent
+            await IncidentRepository.CreateIncidentAsync(_model);
+            NavigationManager.NavigateTo("/", forceLoad: false);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Wystąpił błąd podczas zapisu incydentu: {ex.Message}";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+}
