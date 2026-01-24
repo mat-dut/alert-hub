@@ -37,6 +37,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // Add services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 // Add Blazor authentication state
 builder.Services.AddCascadingAuthenticationState();
@@ -47,6 +48,9 @@ builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
 var app = builder.Build();
+
+// Seed database
+await DbSeeder.SeedAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

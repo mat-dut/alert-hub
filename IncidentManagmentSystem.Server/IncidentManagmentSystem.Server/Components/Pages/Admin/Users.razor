@@ -1,0 +1,502 @@
+@page "/Admin/Users"
+@using IncidentManagmentSystem.Server.DTOs.User
+@using IncidentManagmentSystem.Server.Models
+@using IncidentManagmentSystem.Server.Models.Enums
+@using IncidentManagmentSystem.Server.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@attribute [Authorize]
+@inject IUserService UserService
+@inject UserManager<User> UserManager
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<PageTitle>Zarządzanie użytkownikami - Alert Hub</PageTitle>
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Zarządzanie użytkownikami</h2>
+        <button class="btn btn-primary" @onclick="ShowCreateModal">
+            <span class="bi bi-plus"></span> Dodaj użytkownika
+        </button>
+    </div>
+
+    @if (!_isAdmin)
+    {
+        <div class="alert alert-danger">
+            <h4>Brak dostępu</h4>
+            <p>Nie masz uprawnień do przeglądania tej strony. Tylko administratorzy mogą zarządzać użytkownikami.</p>
+        </div>
+    }
+    else if (_isLoading)
+    {
+        <div class="d-flex justify-content-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Ładowanie...</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(_successMessage))
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @_successMessage
+                <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @_errorMessage
+                <button type="button" class="btn-close" @onclick="() => _errorMessage = null"></button>
+            </div>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Imię i nazwisko</th>
+                        <th>Email</th>
+                        <th>Dział</th>
+                        <th>Rola</th>
+                        <th>Status</th>
+                        <th>Data rejestracji</th>
+                        <th>Ostatnie logowanie</th>
+                        <th>Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (_users.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center">Brak użytkowników</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var user in _users)
+                        {
+                            <tr>
+                                <td>@user.Id</td>
+                                <td>@user.FullName</td>
+                                <td>@user.Email</td>
+                                <td>@(user.Department ?? "-")</td>
+                                <td>
+                                    <span class="badge @GetRoleBadgeClass(user.Role)">
+                                        @user.RoleDisplayName
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (user.IsActive)
+                                    {
+                                        <span class="badge bg-success">Aktywny</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Nieaktywny</span>
+                                    }
+                                </td>
+                                <td>@user.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@(user.LastLoginAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => ShowEditModal(user)" title="Edytuj">
+                                        <span class="bi bi-pencil"></span>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ShowDeleteConfirm(user)" title="Usuń" disabled="@(user.Id == _currentUserId)">
+                                        <span class="bi bi-trash"></span>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (_showCreateModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Dodaj nowego użytkownika</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModals"></button>
+                </div>
+                <EditForm Model="_createDto" OnValidSubmit="CreateUser">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(_modalError))
+                        {
+                            <div class="alert alert-danger">@_modalError</div>
+                        }
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Imię *</label>
+                                <InputText class="form-control" @bind-Value="_createDto.FirstName" />
+                                <ValidationMessage For="() => _createDto.FirstName" class="text-danger" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nazwisko *</label>
+                                <InputText class="form-control" @bind-Value="_createDto.LastName" />
+                                <ValidationMessage For="() => _createDto.LastName" class="text-danger" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email *</label>
+                            <InputText class="form-control" type="email" @bind-Value="_createDto.Email" />
+                            <ValidationMessage For="() => _createDto.Email" class="text-danger" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Hasło *</label>
+                            <InputText class="form-control" type="password" @bind-Value="_createDto.Password" />
+                            <ValidationMessage For="() => _createDto.Password" class="text-danger" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Dział</label>
+                            <InputText class="form-control" @bind-Value="_createDto.Department" />
+                            <ValidationMessage For="() => _createDto.Department" class="text-danger" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Rola</label>
+                                <InputSelect class="form-select" @bind-Value="_createDto.Role">
+                                    @foreach (var role in Enum.GetValues<UserRole>())
+                                    {
+                                        <option value="@role">@GetRoleDisplayName(role)</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status</label>
+                                <div class="form-check mt-2">
+                                    <InputCheckbox class="form-check-input" @bind-Value="_createDto.IsActive" id="createIsActive" />
+                                    <label class="form-check-label" for="createIsActive">Aktywny</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseModals">Anuluj</button>
+                        <button type="submit" class="btn btn-primary" disabled="@_isSaving">
+                            @if (_isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                            }
+                            Utwórz
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showEditModal && _editDto != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edytuj użytkownika</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModals"></button>
+                </div>
+                <EditForm Model="_editDto" OnValidSubmit="UpdateUser">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(_modalError))
+                        {
+                            <div class="alert alert-danger">@_modalError</div>
+                        }
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Imię *</label>
+                                <InputText class="form-control" @bind-Value="_editDto.FirstName" />
+                                <ValidationMessage For="() => _editDto.FirstName" class="text-danger" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nazwisko *</label>
+                                <InputText class="form-control" @bind-Value="_editDto.LastName" />
+                                <ValidationMessage For="() => _editDto.LastName" class="text-danger" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email *</label>
+                            <InputText class="form-control" type="email" @bind-Value="_editDto.Email" />
+                            <ValidationMessage For="() => _editDto.Email" class="text-danger" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nowe hasło</label>
+                            <InputText class="form-control" type="password" @bind-Value="_editDto.NewPassword" placeholder="Pozostaw puste, aby nie zmieniać" />
+                            <ValidationMessage For="() => _editDto.NewPassword" class="text-danger" />
+                            <small class="text-muted">Pozostaw puste, jeśli nie chcesz zmieniać hasła.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Dział</label>
+                            <InputText class="form-control" @bind-Value="_editDto.Department" />
+                            <ValidationMessage For="() => _editDto.Department" class="text-danger" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Rola</label>
+                                <InputSelect class="form-select" @bind-Value="_editDto.Role" disabled="@(_editDto.Id == _currentUserId)">
+                                    @foreach (var role in Enum.GetValues<UserRole>())
+                                    {
+                                        <option value="@role">@GetRoleDisplayName(role)</option>
+                                    }
+                                </InputSelect>
+                                @if (_editDto.Id == _currentUserId)
+                                {
+                                    <small class="text-muted">Nie możesz zmienić własnej roli.</small>
+                                }
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status</label>
+                                <div class="form-check mt-2">
+                                    <InputCheckbox class="form-check-input" @bind-Value="_editDto.IsActive" id="editIsActive" disabled="@(_editDto.Id == _currentUserId)" />
+                                    <label class="form-check-label" for="editIsActive">Aktywny</label>
+                                </div>
+                                @if (_editDto.Id == _currentUserId)
+                                {
+                                    <small class="text-muted">Nie możesz dezaktywować własnego konta.</small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseModals">Anuluj</button>
+                        <button type="submit" class="btn btn-primary" disabled="@_isSaving">
+                            @if (_isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                            }
+                            Zapisz zmiany
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showDeleteModal && _userToDelete != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Potwierdź usunięcie</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModals"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(_modalError))
+                    {
+                        <div class="alert alert-danger">@_modalError</div>
+                    }
+                    <p>Czy na pewno chcesz usunąć użytkownika <strong>@_userToDelete.FullName</strong> (@_userToDelete.Email)?</p>
+                    <p class="text-danger"><small>Ta operacja jest nieodwracalna.</small></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseModals">Anuluj</button>
+                    <button type="button" class="btn btn-danger" @onclick="DeleteUser" disabled="@_isSaving">
+                        @if (_isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                        }
+                        Usuń
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private List<UserDto> _users = new();
+    private bool _isLoading = true;
+    private bool _isAdmin;
+    private int _currentUserId;
+    private string? _successMessage;
+    private string? _errorMessage;
+    private string? _modalError;
+    private bool _isSaving;
+
+    private bool _showCreateModal;
+    private bool _showEditModal;
+    private bool _showDeleteModal;
+
+    private CreateUserDto _createDto = new();
+    private UpdateUserDto? _editDto;
+    private UserDto? _userToDelete;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CheckAdminAccess();
+        if (_isAdmin)
+        {
+            await LoadUsers();
+        }
+        _isLoading = false;
+    }
+
+    private async Task CheckAdminAccess()
+    {
+        if (AuthenticationState != null)
+        {
+            var authState = await AuthenticationState;
+            if (authState.User.Identity?.IsAuthenticated == true)
+            {
+                var user = await UserManager.FindByNameAsync(authState.User.Identity.Name!);
+                if (user != null)
+                {
+                    _currentUserId = user.Id;
+                    _isAdmin = user.Role == UserRole.Administrator;
+                }
+            }
+        }
+    }
+
+    private async Task LoadUsers()
+    {
+        _users = await UserService.GetAllUsersAsync();
+    }
+
+    private void ShowCreateModal()
+    {
+        _createDto = new CreateUserDto { IsActive = true };
+        _modalError = null;
+        _showCreateModal = true;
+    }
+
+    private void ShowEditModal(UserDto user)
+    {
+        _editDto = new UpdateUserDto
+        {
+            Id = user.Id,
+            Email = user.Email,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Department = user.Department,
+            Role = user.Role,
+            IsActive = user.IsActive
+        };
+        _modalError = null;
+        _showEditModal = true;
+    }
+
+    private void ShowDeleteConfirm(UserDto user)
+    {
+        _userToDelete = user;
+        _modalError = null;
+        _showDeleteModal = true;
+    }
+
+    private void CloseModals()
+    {
+        _showCreateModal = false;
+        _showEditModal = false;
+        _showDeleteModal = false;
+        _modalError = null;
+    }
+
+    private async Task CreateUser()
+    {
+        _isSaving = true;
+        _modalError = null;
+
+        var (success, error) = await UserService.CreateUserAsync(_createDto);
+
+        if (success)
+        {
+            await LoadUsers();
+            CloseModals();
+            _successMessage = "Użytkownik został utworzony pomyślnie.";
+        }
+        else
+        {
+            _modalError = error;
+        }
+
+        _isSaving = false;
+    }
+
+    private async Task UpdateUser()
+    {
+        if (_editDto == null) return;
+
+        _isSaving = true;
+        _modalError = null;
+
+        var (success, error) = await UserService.UpdateUserAsync(_editDto);
+
+        if (success)
+        {
+            await LoadUsers();
+            CloseModals();
+            _successMessage = "Dane użytkownika zostały zaktualizowane.";
+        }
+        else
+        {
+            _modalError = error;
+        }
+
+        _isSaving = false;
+    }
+
+    private async Task DeleteUser()
+    {
+        if (_userToDelete == null) return;
+
+        _isSaving = true;
+        _modalError = null;
+
+        var (success, error) = await UserService.DeleteUserAsync(_userToDelete.Id);
+
+        if (success)
+        {
+            await LoadUsers();
+            CloseModals();
+            _successMessage = "Użytkownik został usunięty.";
+        }
+        else
+        {
+            _modalError = error;
+        }
+
+        _isSaving = false;
+    }
+
+    private static string GetRoleBadgeClass(UserRole role) => role switch
+    {
+        UserRole.Administrator => "bg-danger",
+        UserRole.Operator => "bg-warning text-dark",
+        UserRole.User => "bg-info",
+        _ => "bg-secondary"
+    };
+
+    private static string GetRoleDisplayName(UserRole role) => role switch
+    {
+        UserRole.User => "Użytkownik",
+        UserRole.Operator => "Operator",
+        UserRole.Administrator => "Administrator",
+        _ => role.ToString()
+    };
+}
