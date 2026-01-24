@@ -1,6 +1,6 @@
 using IncidentManagmentSystem.Server.DTOs.Auth;
 
-namespace IncidentManagmentSystem.Server.Services;
+namespace IncidentManagmentSystem.Server.Interfaces;
 
 public interface IAuthService
 {

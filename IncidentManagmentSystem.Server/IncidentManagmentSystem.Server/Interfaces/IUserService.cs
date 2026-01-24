@@ -1,6 +1,6 @@
 using IncidentManagmentSystem.Server.DTOs.User;
 
-namespace IncidentManagmentSystem.Server.Services;
+namespace IncidentManagmentSystem.Server.Interfaces;
 
 public interface IUserService
 {
