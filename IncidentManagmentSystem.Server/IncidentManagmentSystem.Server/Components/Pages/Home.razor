@@ -1,7 +1,33 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Alert Hub - System zgłoszeń</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="container mt-4">
+    <div class="text-center">
+        <h1 class="display-4">Alert Hub</h1>
+        <p class="lead">System zgłaszania incydentów w infrastrukturze</p>
+    </div>
 
-Welcome to your new app.
+    <AuthorizeView>
+        <Authorized>
+            <div class="alert alert-success mt-4">
+                <h4>Witaj, @context.User.Identity?.Name!</h4>
+                <p>Jesteś zalogowany w systemie.</p>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div class="row justify-content-center mt-5">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Zaloguj się do systemu</h5>
+                            <p class="card-text">Aby korzystać z systemu zgłoszeń, musisz być zalogowany.</p>
+                            <a href="Account/Login" class="btn btn-primary me-2">Zaloguj się</a>
+                            <a href="Account/Register" class="btn btn-outline-secondary">Zarejestruj się</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>

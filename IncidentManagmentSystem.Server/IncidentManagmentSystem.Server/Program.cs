@@ -1,15 +1,28 @@
-using IncidentManagmentSystem.Server.Components;
+﻿using IncidentManagmentSystem.Server.Components;
 using IncidentManagmentSystem.Server.Data;
+using IncidentManagmentSystem.Server.Interfaces;
 using IncidentManagmentSystem.Server.Models;
+using IncidentManagmentSystem.Server.Repositories;
 using IncidentManagmentSystem.Server.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Http;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Plan (pseudokod):
+// 1. Odczytać z konfiguracji wartość bool "DisableAntiforgery" (domyślnie false).
+// 2. Podczas rejestracji komponentów Blazor przekazać tę wartość do options.DisableAntiforgery.
+// 3. W pipeline warunkowo wywołać app.UseAntiforgery() tylko jeśli antyforgery NIE jest wyłączone.
+// 4. Pozostała konfiguracja usług i seed pozostaje bez zmian.
 
 // Add DbContext
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents()
+    .AddInteractiveWebAssemblyComponents();
 
 // Add Identity
 builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
@@ -37,16 +50,23 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // Add services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
+
+//Add repositories
+builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
+
+// Register HttpClient so components can inject HttpClient.
+// Ustaw BaseAddress na URL serwera API (zmień "https://localhost:5001" na właściwy adres środowiska).
+builder.Services.AddScoped(sp =>
+    new HttpClient { BaseAddress = new Uri(builder.Configuration["ApiBaseAddress"] ?? "https://localhost:5001") });
 
 // Add Blazor authentication state
 builder.Services.AddCascadingAuthenticationState();
 
-// Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents()
-    .AddInteractiveWebAssemblyComponents();
-
 var app = builder.Build();
+
+// Seed database
+await DbSeeder.SeedAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -62,10 +82,10 @@ else
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
-app.UseAntiforgery();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
