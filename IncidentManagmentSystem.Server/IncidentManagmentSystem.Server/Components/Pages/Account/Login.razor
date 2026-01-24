@@ -1,0 +1,103 @@
+@page "/Account/Login"
+@using IncidentManagmentSystem.Server.DTOs.Auth
+@using IncidentManagmentSystem.Server.Services
+@using Microsoft.AspNetCore.Components.Routing
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Logowanie</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card mt-5">
+            <div class="card-header">
+                <h3 class="text-center mb-0">Logowanie</h3>
+            </div>
+            <div class="card-body">
+                <EditForm Model="@loginModel" OnValidSubmit="HandleLogin" FormName="loginForm">
+                    <DataAnnotationsValidator />
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @errorMessage
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <InputText id="email" @bind-Value="loginModel.Email" class="form-control" placeholder="Wprowadź email" />
+                        <ValidationMessage For="@(() => loginModel.Email)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Hasło</label>
+                        <InputText id="password" @bind-Value="loginModel.Password" type="password" class="form-control" placeholder="Wprowadź hasło" />
+                        <ValidationMessage For="@(() => loginModel.Password)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <InputCheckbox id="rememberMe" @bind-Value="loginModel.RememberMe" class="form-check-input" />
+                        <label for="rememberMe" class="form-check-label">Zapamiętaj mnie</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span> Logowanie...</span>
+                        }
+                        else
+                        {
+                            <span>Zaloguj się</span>
+                        }
+                    </button>
+                </EditForm>
+
+                <div class="text-center mt-3">
+                    <p>Nie masz konta? <a href="/Account/Register">Zarejestruj się</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private LoginDto loginModel { get; set; } = new();
+
+    private string? errorMessage;
+    private bool isLoading;
+
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await AuthService.LoginAsync(loginModel);
+
+            if (result.Succeeded)
+            {
+                NavigationManager.NavigateTo("/", forceLoad: true);
+            }
+            else
+            {
+                errorMessage = result.ErrorMessage;
+            }
+        }
+        catch (NavigationException)
+        {
+            throw;
+        }
+        catch
+        {
+            errorMessage = "Wystąpił błąd podczas logowania. Spróbuj ponownie.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

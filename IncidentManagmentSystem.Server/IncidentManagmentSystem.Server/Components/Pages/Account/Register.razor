@@ -1,0 +1,123 @@
+@page "/Account/Register"
+@using IncidentManagmentSystem.Server.DTOs.Auth
+@using IncidentManagmentSystem.Server.Services
+@using Microsoft.AspNetCore.Components.Routing
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Rejestracja</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card mt-5">
+            <div class="card-header">
+                <h3 class="text-center mb-0">Rejestracja</h3>
+            </div>
+            <div class="card-body">
+                <EditForm Model="@registerModel" OnValidSubmit="HandleRegister" FormName="registerForm">
+                    <DataAnnotationsValidator />
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @errorMessage
+                        </div>
+                    }
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="firstName" class="form-label">Imię</label>
+                            <InputText id="firstName" @bind-Value="registerModel.FirstName" class="form-control" placeholder="Wprowadź imię" />
+                            <ValidationMessage For="@(() => registerModel.FirstName)" class="text-danger" />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="lastName" class="form-label">Nazwisko</label>
+                            <InputText id="lastName" @bind-Value="registerModel.LastName" class="form-control" placeholder="Wprowadź nazwisko" />
+                            <ValidationMessage For="@(() => registerModel.LastName)" class="text-danger" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <InputText id="email" @bind-Value="registerModel.Email" class="form-control" placeholder="Wprowadź email" />
+                        <ValidationMessage For="@(() => registerModel.Email)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="department" class="form-label">Dział (opcjonalnie)</label>
+                        <InputText id="department" @bind-Value="registerModel.Department" class="form-control" placeholder="Wprowadź dział" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Hasło</label>
+                        <InputText id="password" @bind-Value="registerModel.Password" type="password" class="form-control" placeholder="Wprowadź hasło" />
+                        <ValidationMessage For="@(() => registerModel.Password)" class="text-danger" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Potwierdź hasło</label>
+                        <InputText id="confirmPassword" @bind-Value="registerModel.ConfirmPassword" type="password" class="form-control" placeholder="Potwierdź hasło" />
+                        <ValidationMessage For="@(() => registerModel.ConfirmPassword)" class="text-danger" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span> Rejestrowanie...</span>
+                        }
+                        else
+                        {
+                            <span>Zarejestruj się</span>
+                        }
+                    </button>
+                </EditForm>
+
+                <div class="text-center mt-3">
+                    <p>Masz już konto? <a href="/Account/Login">Zaloguj się</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private RegisterDto registerModel { get; set; } = new();
+
+    private string? errorMessage;
+    private bool isLoading;
+
+    private async Task HandleRegister()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await AuthService.RegisterAsync(registerModel);
+
+            if (result.Succeeded)
+            {
+                NavigationManager.NavigateTo("/", forceLoad: true);
+            }
+            else
+            {
+                errorMessage = result.ErrorMessage;
+            }
+        }
+        catch (NavigationException)
+        {
+            throw;
+        }
+        catch
+        {
+            errorMessage = "Wystąpił błąd podczas rejestracji. Spróbuj ponownie.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
