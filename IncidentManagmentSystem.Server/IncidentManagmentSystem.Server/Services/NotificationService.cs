@@ -9,16 +9,17 @@ namespace IncidentManagmentSystem.Server.Services;
 
 public class NotificationService : INotificationService
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
 
-    public NotificationService(ApplicationDbContext context)
+    public NotificationService(IDbContextFactory<ApplicationDbContext> contextFactory)
     {
-        _context = context;
+        _contextFactory = contextFactory;
     }
 
     public async Task<List<NotificationDto>> GetUserNotificationsAsync(int userId, int limit = 20)
     {
-        return await _context.Notifications
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        return await context.Notifications
             .Where(n => n.UserId == userId)
             .OrderByDescending(n => n.CreatedAt)
             .Take(limit)
@@ -37,31 +38,35 @@ public class NotificationService : INotificationService
 
     public async Task<int> GetUnreadCountAsync(int userId)
     {
-        return await _context.Notifications
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        return await context.Notifications
             .CountAsync(n => n.UserId == userId && !n.IsRead);
     }
 
     public async Task MarkAsReadAsync(int notificationId, int userId)
     {
-        var notification = await _context.Notifications
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        var notification = await context.Notifications
             .FirstOrDefaultAsync(n => n.Id == notificationId && n.UserId == userId);
 
         if (notification != null && !notification.IsRead)
         {
             notification.IsRead = true;
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
         }
     }
 
     public async Task MarkAllAsReadAsync(int userId)
     {
-        await _context.Notifications
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        await context.Notifications
             .Where(n => n.UserId == userId && !n.IsRead)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true));
     }
 
-    public async Task CreateAndSendAsync(int userId, string title, string message, NotificationType type, int? relatedIncidentId)
+    public async Task CreateNotificationAsync(int userId, string title, string message, NotificationType type, int? relatedIncidentId)
     {
+        await using var context = await _contextFactory.CreateDbContextAsync();
         var notification = new Notification
         {
             UserId = userId,
@@ -73,7 +78,23 @@ public class NotificationService : INotificationService
             RelatedIncidentId = relatedIncidentId
         };
 
-        _context.Notifications.Add(notification);
-        await _context.SaveChangesAsync();
+        context.Notifications.Add(notification);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task DeleteNotificationAsync(int notificationId, int userId)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        await context.Notifications
+            .Where(n => n.Id == notificationId && n.UserId == userId)
+            .ExecuteDeleteAsync();
+    }
+
+    public async Task DeleteAllNotificationsAsync(int userId)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        await context.Notifications
+            .Where(n => n.UserId == userId)
+            .ExecuteDeleteAsync();
     }
 }

@@ -9,5 +9,7 @@ public interface INotificationService
     Task<int> GetUnreadCountAsync(int userId);
     Task MarkAsReadAsync(int notificationId, int userId);
     Task MarkAllAsReadAsync(int userId);
-    Task CreateAndSendAsync(int userId, string title, string message, NotificationType type, int? relatedIncidentId);
+    Task CreateNotificationAsync(int userId, string title, string message, NotificationType type, int? relatedIncidentId);
+    Task DeleteNotificationAsync(int notificationId, int userId);
+    Task DeleteAllNotificationsAsync(int userId);
 }

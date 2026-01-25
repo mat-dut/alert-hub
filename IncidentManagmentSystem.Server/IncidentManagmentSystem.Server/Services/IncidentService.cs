@@ -12,10 +12,12 @@ namespace IncidentManagmentSystem.Server.Services;
 public class IncidentService : IIncidentService
 {
     private readonly ApplicationDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public IncidentService(ApplicationDbContext context)
+    public IncidentService(ApplicationDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<int> CreateIncidentAsync(CreateIncidentDto dto, int userId)
@@ -131,6 +133,14 @@ public class IncidentService : IIncidentService
 
         await _context.SaveChangesAsync();
 
+        // Wyslij powiadomienie do przypisanego uzytkownika
+        await _notificationService.CreateNotificationAsync(
+            assignToUserId,
+            "Nowe przypisanie",
+            $"Przypisano Ci zgloszenie #{incidentId}: {incident.Title}",
+            NotificationType.TicketAssigned,
+            incidentId);
+
         return (true, null);
     }
 
@@ -185,8 +195,25 @@ public class IncidentService : IIncidentService
         _context.IncidentUpdates.Add(update);
         await _context.SaveChangesAsync();
 
+        // Wyslij powiadomienie do zglaszajacego o zmianie statusu
+        await _notificationService.CreateNotificationAsync(
+            incident.ReportedById,
+            "Zmiana statusu",
+            $"Status zgloszenia #{incidentId}: {incident.Title} zmieniono na {GetStatusName(newStatus)}",
+            NotificationType.TicketStatusChanged,
+            incidentId);
+
         return (true, null);
     }
+
+    private static string GetStatusName(IncidentStatus status) => status switch
+    {
+        IncidentStatus.New => "Nowy",
+        IncidentStatus.InProgress => "W trakcie",
+        IncidentStatus.Resolved => "Rozwiazany",
+        IncidentStatus.Closed => "Zamkniety",
+        _ => status.ToString()
+    };
 
     public async Task<List<IncidentUpdateDto>> GetIncidentUpdatesAsync(int incidentId)
     {
