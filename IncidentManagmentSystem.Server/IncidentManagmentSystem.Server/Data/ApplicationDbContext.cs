@@ -12,8 +12,9 @@ public class ApplicationDbContext : IdentityDbContext<User, IdentityRole<int>, i
     {
     }
 
-    // Dodaj DbSet dla Incident
     public DbSet<Incident> Incidents { get; set; } = null!;
+    public DbSet<IncidentUpdate> IncidentUpdates { get; set; } = null!;
+    public DbSet<Notification> Notifications { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -43,6 +44,52 @@ public class ApplicationDbContext : IdentityDbContext<User, IdentityRole<int>, i
             entity.Property(e => e.ResolvedAt);
             entity.Property(e => e.ClosedAt);
             entity.Property(e => e.AffectedSystems).HasMaxLength(500);
+
+            // Relacje
+            entity.HasOne(e => e.ReportedBy)
+                .WithMany()
+                .HasForeignKey(e => e.ReportedById)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.AssignedTo)
+                .WithMany()
+                .HasForeignKey(e => e.AssignedToId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<IncidentUpdate>(entity =>
+        {
+            entity.Property(e => e.Message).HasMaxLength(2000).IsRequired();
+            entity.Property(e => e.ImagePath).HasMaxLength(500);
+            entity.Property(e => e.OldStatus).HasConversion<string>().HasMaxLength(50);
+            entity.Property(e => e.NewStatus).HasConversion<string>().HasMaxLength(50).IsRequired();
+
+            entity.HasOne(e => e.Incident)
+                .WithMany()
+                .HasForeignKey(e => e.IncidentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Message).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.Type).HasConversion<string>().HasMaxLength(50).IsRequired();
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.RelatedIncident)
+                .WithMany()
+                .HasForeignKey(e => e.RelatedIncidentId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
