@@ -51,6 +51,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Add services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IIncidentService, IncidentService>();
+builder.Services.AddScoped<IFileService, FileService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 //Add repositories
 builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();

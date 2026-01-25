@@ -5,10 +5,10 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Authorization
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @attribute [Authorize]
 @inject NavigationManager NavigationManager
-@inject IIncidentRepository IncidentRepository
+@inject IIncidentService IncidentService
 
 <PageTitle>Zgłoś incydent - Alert Hub</PageTitle>
 
@@ -18,8 +18,7 @@
             <h4 class="mb-0">Zgłoś incydent</h4>
         </div>
         <div class="card-body">
-            <EditForm Model="_model" OnValidSubmit="HandleSubmit" FormName="CreateIncidentForm">
-                <AntiforgeryToken />
+            <EditForm Model="_model" OnValidSubmit="HandleSubmit">
                 <DataAnnotationsValidator />
                 <ValidationSummary />
 
@@ -90,7 +89,6 @@
 </div>
 
 @code {
-    [SupplyParameterFromForm]
     private CreateIncidentDto _model { get; set; } = new();
 
     [CascadingParameter]
@@ -123,12 +121,9 @@
                 return;
             }
 
-            // Przypisz ID raportującego użytkownika do modelu
-            _model.ReportedById = userId;
-
-            // Zapisz incydent
-            await IncidentRepository.CreateIncidentAsync(_model);
-            NavigationManager.NavigateTo("/", forceLoad: false);
+            // Zapisz incydent i pobierz jego ID
+            var incidentId = await IncidentService.CreateIncidentAsync(_model, userId);
+            NavigationManager.NavigateTo($"/Tickets/{incidentId}", forceLoad: false);
         }
         catch (Exception ex)
         {

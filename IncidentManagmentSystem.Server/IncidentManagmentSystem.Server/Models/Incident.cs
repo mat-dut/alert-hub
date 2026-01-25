@@ -9,7 +9,9 @@ namespace IncidentManagmentSystem.Server.Models
         public required string Title { get; set; }
         public required string Description { get; set; }
         public int ReportedById { get; set; }
-        public int AssignedToId { get; set; }
+        public User? ReportedBy { get; set; }
+        public int? AssignedToId { get; set; }
+        public User? AssignedTo { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public IncidentStatus Status { get; set; }

@@ -2,7 +2,7 @@
 @using System.Security.Claims
 @using IncidentManagmentSystem.Server.DTOs.User
 @using Microsoft.AspNetCore.Authorization
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @attribute [Authorize]
 @inject IUserService UserService
 @inject AuthenticationStateProvider AuthStateProvider
