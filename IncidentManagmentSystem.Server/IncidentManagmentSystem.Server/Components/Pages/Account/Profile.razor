@@ -1,9 +1,8 @@
 @page "/Account/Profile"
-@rendermode InteractiveServer
-@using Microsoft.AspNetCore.Authorization
 @using System.Security.Claims
 @using IncidentManagmentSystem.Server.DTOs.User
-@using IncidentManagmentSystem.Server.Services
+@using Microsoft.AspNetCore.Authorization
+@rendermode InteractiveServer
 @attribute [Authorize]
 @inject IUserService UserService
 @inject AuthenticationStateProvider AuthStateProvider
