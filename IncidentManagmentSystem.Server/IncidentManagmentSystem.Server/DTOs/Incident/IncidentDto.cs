@@ -64,9 +64,9 @@ public class IncidentDto
 
     public string PriorityBadgeClass => Priority switch
     {
-        Priority.Low => "badge bg-info",
-        Priority.Medium => "badge bg-warning text-dark",
-        Priority.High => "badge bg-orange",
+        Priority.Low => "badge bg-success",
+        Priority.Medium => "badge bg-info",
+        Priority.High => "badge bg-warning text-dark",
         Priority.Critical => "badge bg-danger",
         _ => "badge bg-light"
     };

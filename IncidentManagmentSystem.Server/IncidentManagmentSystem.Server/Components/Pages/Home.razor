@@ -1,9 +1,13 @@
 ﻿@page "/"
 @using IncidentManagmentSystem.Server.DTOs.Statistics
+@using IncidentManagmentSystem.Server.Models
 @using IncidentManagmentSystem.Server.Models.Enums
 @using IncidentManagmentSystem.Server.Services
+@using Microsoft.AspNetCore.Identity
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IStatisticsService StatisticsService
+@inject UserManager<User> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Alert Hub - System zgłoszeń</PageTitle>
 
@@ -16,7 +20,7 @@
     <AuthorizeView>
         <Authorized>
             <div class="alert alert-success mb-4">
-                <h4>Witaj, @context.User.Identity?.Name!</h4>
+                <h4>Witaj, @_userFirstName!</h4>
                 <p>Jesteś zalogowany w systemie.</p>
             </div>
 
@@ -183,10 +187,22 @@
 
 @code {
     private DashboardStatisticsDto? _stats;
+    private string _userFirstName = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
         _stats = await StatisticsService.GetDashboardStatisticsAsync();
+
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userName = authState.User.Identity?.Name;
+        if (userName != null)
+        {
+            var user = await UserManager.FindByNameAsync(userName);
+            if (user != null)
+            {
+                _userFirstName = user.FirstName;
+            }
+        }
     }
 }
 
