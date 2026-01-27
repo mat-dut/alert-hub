@@ -8,6 +8,10 @@
         UnauthorizedAccess = 3,
         DDoS = 4,
         VulnerabilitySoftware = 5,
-        Other = 6
+        Availability = 6,
+        DataIntegrity = 7,
+        DataLoss = 8,
+        Performance =9,
+        Other = 10
     }
 }

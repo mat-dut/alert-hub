@@ -114,7 +114,7 @@
                 _unreadCount = await NotificationService.GetUnreadCountAsync(userId);
 
                 // Auto-refresh co 5 sekund
-                _refreshTimer = new Timer(async _ => await RefreshUnreadCount(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+                _refreshTimer = new Timer(async _ => await RefreshUnreadCount(), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(5));
             }
         }
     }
