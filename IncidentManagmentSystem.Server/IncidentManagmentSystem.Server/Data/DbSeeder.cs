@@ -14,7 +14,6 @@ public static class DbSeeder
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-        // Zastosuj migracje
         await context.Database.MigrateAsync();
 
         await SeedUsersAsync(userManager, logger);
@@ -159,7 +158,6 @@ public static class DbSeeder
 
         var incidents = new List<Incident>
         {
-            // Incydent krytyczny - w trakcie
             new Incident
             {
                 Title = "Wykrycie ransomware na serwerze plików",
@@ -175,7 +173,6 @@ public static class DbSeeder
                 UpdatedAt = DateTime.UtcNow.AddHours(-1)
             },
 
-            // Phishing - nowy
             new Incident
             {
                 Title = "Kampania phishingowa wymierzona w pracowników",
@@ -190,7 +187,6 @@ public static class DbSeeder
                 UpdatedAt = DateTime.UtcNow.AddHours(-2)
             },
 
-            // Problem z VPN - rozwiązany
             new Incident
             {
                 Title = "Awaria koncentratora VPN",
@@ -207,7 +203,6 @@ public static class DbSeeder
                 ResolvedAt = DateTime.UtcNow.AddDays(-1)
             },
 
-            // Nieautoryzowany dostęp - zamknięty
             new Incident
             {
                 Title = "Próba nieautoryzowanego dostępu do systemu HR",
@@ -225,7 +220,6 @@ public static class DbSeeder
                 ClosedAt = DateTime.UtcNow.AddDays(-5)
             },
 
-            // Problem wydajności - w trakcie
             new Incident
             {
                 Title = "Spowolnienie systemu CRM",
@@ -241,7 +235,6 @@ public static class DbSeeder
                 UpdatedAt = DateTime.UtcNow.AddHours(-3)
             },
 
-            // Utrata danych - nowy
             new Incident
             {
                 Title = "Brak danych w raporcie miesięcznym",
@@ -256,7 +249,6 @@ public static class DbSeeder
                 UpdatedAt = DateTime.UtcNow.AddHours(-1)
             },
 
-            // Luka w oprogramowaniu - w trakcie
             new Incident
             {
                 Title = "Krytyczna luka w Apache Log4j",
@@ -272,7 +264,6 @@ public static class DbSeeder
                 UpdatedAt = DateTime.UtcNow.AddHours(-5)
             },
 
-            // Problem integralności danych - odrzucony
             new Incident
             {
                 Title = "Nieprawidłowe sumy kontrolne w bazie",
@@ -287,7 +278,6 @@ public static class DbSeeder
                 UpdatedAt = DateTime.UtcNow.AddDays(-2)
             },
 
-            // DDoS - rozwiązany
             new Incident
             {
                 Title = "Atak DDoS na stronę internetową",
@@ -304,7 +294,6 @@ public static class DbSeeder
                 ResolvedAt = DateTime.UtcNow.AddDays(-4)
             },
 
-            // Inny - nowy (niski priorytet)
             new Incident
             {
                 Title = "Prośba o przegląd uprawnień użytkowników",
@@ -339,7 +328,6 @@ public static class DbSeeder
 
         var updates = new List<IncidentUpdate>();
 
-        // Aktualizacje dla incydentu ransomware (pierwszy)
         var ransomwareIncident = incidents.FirstOrDefault(i => i.Title.Contains("ransomware"));
         if (ransomwareIncident != null)
         {
@@ -363,7 +351,6 @@ public static class DbSeeder
             });
         }
 
-        // Aktualizacje dla VPN (rozwiązany)
         var vpnIncident = incidents.FirstOrDefault(i => i.Title.Contains("VPN"));
         if (vpnIncident != null)
         {
@@ -387,7 +374,6 @@ public static class DbSeeder
             });
         }
 
-        // Aktualizacje dla Log4j
         var log4jIncident = incidents.FirstOrDefault(i => i.Title.Contains("Log4j"));
         if (log4jIncident != null)
         {
@@ -411,7 +397,6 @@ public static class DbSeeder
             });
         }
 
-        // Aktualizacje dla CRM
         var crmIncident = incidents.FirstOrDefault(i => i.Title.Contains("CRM"));
         if (crmIncident != null)
         {
@@ -448,7 +433,6 @@ public static class DbSeeder
 
         var notifications = new List<Notification>();
 
-        // Powiadomienia dla operatorów o przypisanych incydentach
         var ransomwareIncident = incidents.FirstOrDefault(i => i.Title.Contains("ransomware"));
         if (ransomwareIncident != null)
         {
@@ -479,7 +463,6 @@ public static class DbSeeder
             });
         }
 
-        // Powiadomienia o zmianie statusu dla zgłaszających
         var vpnIncident = incidents.FirstOrDefault(i => i.Title.Contains("VPN"));
         if (vpnIncident != null)
         {
@@ -499,7 +482,6 @@ public static class DbSeeder
             }
         }
 
-        // Nieprzeczytane powiadomienia
         var crmIncident = incidents.FirstOrDefault(i => i.Title.Contains("CRM"));
         if (crmIncident != null)
         {

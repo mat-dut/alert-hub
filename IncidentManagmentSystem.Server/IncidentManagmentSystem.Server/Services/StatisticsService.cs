@@ -26,7 +26,6 @@ public class StatisticsService : IStatisticsService
         var resolvedIncidents = incidents.Count(i => i.Status == IncidentStatus.Resolved);
         var closedIncidents = incidents.Count(i => i.Status == IncidentStatus.Closed);
 
-        // Podział po departamentach
         var departmentStats = incidents
             .GroupBy(i => i.ReportedBy?.Department ?? "Brak departamentu")
             .Select(g => new DepartmentStatisticDto
@@ -41,7 +40,6 @@ public class StatisticsService : IStatisticsService
             .OrderByDescending(d => d.TotalIncidents)
             .ToList();
 
-        // Podział po statusach
         var statusStats = new List<StatusStatisticDto>
         {
             new() { Status = "Nowe", Count = newIncidents, Percentage = totalIncidents > 0 ? (newIncidents * 100.0) / totalIncidents : 0 },
@@ -50,7 +48,6 @@ public class StatisticsService : IStatisticsService
             new() { Status = "Zamknięte", Count = closedIncidents, Percentage = totalIncidents > 0 ? (closedIncidents * 100.0) / totalIncidents : 0 }
         };
 
-        // Podział po priorytetach
         var priorityStats = incidents
             .GroupBy(i => i.Priority.ToString())
             .Select(g => new PriorityStatisticDto

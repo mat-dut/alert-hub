@@ -56,7 +56,6 @@ else
 
     <div class="row">
         <div class="col-lg-8">
-            <!-- Szczegóły zgłoszenia -->
             <div class="card mb-4">
                 <div class="card-header">
                     <h5 class="mb-0">@_incident.Title</h5>
@@ -135,7 +134,6 @@ else
                 </div>
             </div>
 
-            <!-- Historia aktualizacji -->
             @if (_updates != null && _updates.Any())
             {
                 <div class="card mb-4">
@@ -176,7 +174,6 @@ else
             }
         </div>
 
-        <!-- Panel akcji dla Operatora/Admina -->
         @if (_canChangeStatus)
         {
             <div class="col-lg-4">
@@ -263,8 +260,6 @@ else
                     _newStatus = _incident.Status;
                     _updates = await IncidentService.GetIncidentUpdatesAsync(Id);
 
-                    // Operator może zmieniać status tylko przypisanych do siebie zgłoszeń
-                    // Admin może zmieniać status wszystkich zgłoszeń
                     _canChangeStatus = _userRole == UserRole.Administrator ||
                                        (_userRole == UserRole.Operator && _incident.AssignedToId == _currentUserId);
                 }
@@ -293,7 +288,6 @@ else
 
         string? imagePath = null;
 
-        // Upload pliku jeśli został wybrany
         if (_selectedFile != null)
         {
             using var stream = _selectedFile.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
@@ -315,7 +309,6 @@ else
             _updateMessage = string.Empty;
             _selectedFile = null;
 
-            // Odśwież dane
             _incident = await IncidentService.GetIncidentByIdAsync(Id, _currentUserId, _userRole);
             _updates = await IncidentService.GetIncidentUpdatesAsync(Id);
 

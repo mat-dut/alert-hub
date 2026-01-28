@@ -28,7 +28,6 @@ public class ApplicationDbContext : IdentityDbContext<User, IdentityRole<int>, i
             entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(50);
         });
 
-        // (Opcjonalnie) jawna konfiguracja encji Incident
         builder.Entity<Incident>(entity =>
         {
             entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
@@ -45,7 +44,6 @@ public class ApplicationDbContext : IdentityDbContext<User, IdentityRole<int>, i
             entity.Property(e => e.ClosedAt);
             entity.Property(e => e.AffectedSystems).HasMaxLength(500);
 
-            // Relacje
             entity.HasOne(e => e.ReportedBy)
                 .WithMany()
                 .HasForeignKey(e => e.ReportedById)

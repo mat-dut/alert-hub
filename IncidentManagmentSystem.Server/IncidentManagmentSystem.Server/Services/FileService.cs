@@ -6,7 +6,7 @@ public class FileService : IFileService
 {
     private readonly IWebHostEnvironment _environment;
     private readonly string[] _allowedExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
-    private const long MaxFileSize = 5 * 1024 * 1024; // 5MB
+    private const long MaxFileSize = 5 * 1024 * 1024;
 
     public FileService(IWebHostEnvironment environment)
     {

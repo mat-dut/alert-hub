@@ -79,7 +79,6 @@ public class IncidentService : IIncidentService
             .Include(i => i.AssignedTo)
             .Where(i => i.Id == id);
 
-        // User moze widziec tylko swoje zgloszenia
         if (role == UserRole.User)
         {
             query = query.Where(i => i.ReportedById == userId);
@@ -92,13 +91,11 @@ public class IncidentService : IIncidentService
 
     public async Task<(bool Success, string? Error)> AssignIncidentAsync(int incidentId, int assignToUserId, int currentUserId, UserRole currentUserRole)
     {
-        // User nie moze przypisywac
         if (currentUserRole == UserRole.User)
         {
             return (false, "Brak uprawnien do przypisywania zgloszen");
         }
 
-        // Operator moze przypisac tylko do siebie
         if (currentUserRole == UserRole.Operator && assignToUserId != currentUserId)
         {
             return (false, "Operator moze przypisac zgloszenie tylko do siebie");
@@ -110,7 +107,6 @@ public class IncidentService : IIncidentService
             return (false, "Zgloszenie nie zostalo znalezione");
         }
 
-        // Sprawdz czy uzytkownik do przypisania istnieje i ma odpowiednia role
         var assignToUser = await _context.Users.FindAsync(assignToUserId);
         if (assignToUser == null)
         {
@@ -125,7 +121,6 @@ public class IncidentService : IIncidentService
         incident.AssignedToId = assignToUserId;
         incident.UpdatedAt = DateTime.UtcNow;
 
-        // Jesli status jest "Nowy", zmien na "W trakcie"
         if (incident.Status == IncidentStatus.New)
         {
             incident.Status = IncidentStatus.InProgress;
@@ -133,7 +128,6 @@ public class IncidentService : IIncidentService
 
         await _context.SaveChangesAsync();
 
-        // Wyslij powiadomienie do przypisanego uzytkownika
         await _notificationService.CreateNotificationAsync(
             assignToUserId,
             "Nowe przypisanie",
@@ -146,7 +140,6 @@ public class IncidentService : IIncidentService
 
     public async Task<(bool Success, string? Error)> UpdateStatusAsync(int incidentId, IncidentStatus newStatus, string message, string? imagePath, int currentUserId, UserRole currentUserRole)
     {
-        // Tylko Operator i Admin moga zmieniac status
         if (currentUserRole == UserRole.User)
         {
             return (false, "Brak uprawnien do zmiany statusu");
@@ -157,8 +150,6 @@ public class IncidentService : IIncidentService
         {
             return (false, "Zgloszenie nie zostalo znalezione");
         }
-
-        // Operator moze zmieniac status tylko przypisanych do siebie zgloszen
         if (currentUserRole == UserRole.Operator && incident.AssignedToId != currentUserId)
         {
             return (false, "Mozesz zmieniac status tylko zgloszen przypisanych do Ciebie");
@@ -166,7 +157,6 @@ public class IncidentService : IIncidentService
 
         var oldStatus = incident.Status;
 
-        // Utworz wpis aktualizacji
         var update = new IncidentUpdate
         {
             IncidentId = incidentId,
@@ -178,11 +168,9 @@ public class IncidentService : IIncidentService
             CreatedAt = DateTime.UtcNow
         };
 
-        // Aktualizuj status incydentu
         incident.Status = newStatus;
         incident.UpdatedAt = DateTime.UtcNow;
 
-        // Ustaw daty rozwiazania/zamkniecia
         if (newStatus == IncidentStatus.Resolved && oldStatus != IncidentStatus.Resolved)
         {
             incident.ResolvedAt = DateTime.UtcNow;
@@ -195,7 +183,6 @@ public class IncidentService : IIncidentService
         _context.IncidentUpdates.Add(update);
         await _context.SaveChangesAsync();
 
-        // Wyslij powiadomienie do zglaszajacego o zmianie statusu
         await _notificationService.CreateNotificationAsync(
             incident.ReportedById,
             "Zmiana statusu",

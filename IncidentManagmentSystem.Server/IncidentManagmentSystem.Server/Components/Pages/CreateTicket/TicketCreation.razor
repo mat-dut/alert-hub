@@ -113,7 +113,6 @@
                 return;
             }
 
-            // Pobierz ID użytkownika z ClaimsPrincipal
             var userIdClaim = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdClaim, out var userId))
             {
@@ -121,7 +120,6 @@
                 return;
             }
 
-            // Zapisz incydent i pobierz jego ID
             var incidentId = await IncidentService.CreateIncidentAsync(_model, userId);
             NavigationManager.NavigateTo($"/Tickets/{incidentId}", forceLoad: false);
         }

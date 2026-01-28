@@ -225,7 +225,6 @@ else
                 _userRole = user.Role;
                 _incidents = await IncidentService.GetIncidentsForUserAsync(user.Id, user.Role);
 
-                // Dla Admina pobierz listę operatorów
                 if (_userRole == UserRole.Administrator)
                 {
                     _operators = await IncidentService.GetAvailableOperatorsAsync();
