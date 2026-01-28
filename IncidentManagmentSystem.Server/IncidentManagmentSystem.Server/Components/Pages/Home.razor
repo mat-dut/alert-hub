@@ -26,7 +26,6 @@
 
             @if (_stats != null)
             {
-                <!-- Metryki główne -->
                 <div class="row mb-5">
                     <div class="col-md-3 mb-3">
                         <div class="card text-white bg-primary h-100">
@@ -62,9 +61,7 @@
                     </div>
                 </div>
 
-                <!-- Wiersz z wykresem statusów i priorytetów - równa wysokość kart -->
                 <div class="row mb-5">
-                    <!-- Wykres statusów -->
                     <div class="col-lg-6 mb-3">
                         <div class="card h-100">
                             <div class="card-header">
@@ -72,12 +69,10 @@
                             </div>
                             <div class="card-body d-flex flex-column">
                                 <div class="d-flex flex-grow-1 align-items-center justify-content-center flex-column">
-                                    <!-- Wykres kołowy -->
                                     <div style="width: 250px; height: 250px; border-radius: 50%; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); @GetPieChartStyle()">
                                     </div>
                                 </div>
 
-                                <!-- Legenda (pod wykresem) -->
                                 <div class="mt-3" style="width:100%; max-width:420px; margin-left:auto; margin-right:auto;">
                                     @foreach (var status in _stats.StatusStats.Where(s => s.Count > 0))
                                     {
@@ -91,7 +86,6 @@
                         </div>
                     </div>
 
-                    <!-- Wykres priorytetów -->
                     <div class="col-lg-6 mb-3">
                         <div class="card h-100">
                             <div class="card-header">
@@ -117,13 +111,13 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                <!-- Opcjonalny footer wyrównujący wizualnie wysokość (można dodać dodatkowe informacje tutaj) -->
+             
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Tabela departamentów -->
+
                 <div class="row">
                     <div class="col-12">
                         <div class="card">
