@@ -1,0 +1,225 @@
+@using IncidentManagmentSystem.Server.DTOs.Notification
+@using IncidentManagmentSystem.Server.Interfaces
+@using System.Security.Claims
+@inject INotificationService NotificationService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+
+<AuthorizeView>
+    <Authorized>
+        <div class="notification-bell position-relative" style="display: inline-block;">
+            <button class="btn btn-link text-dark p-1 position-relative" @onclick="ToggleDropdown" @onclick:stopPropagation="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5.002 5.002 0 0 1 13 6c0 .88.32 4.2 1.22 6z"/>
+                </svg>
+                @if (_unreadCount > 0)
+                {
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                        @(_unreadCount > 99 ? "99+" : _unreadCount)
+                    </span>
+                }
+            </button>
+
+            @if (_showDropdown)
+            {
+                <div class="dropdown-menu show position-absolute end-0 mt-1 shadow" style="width: 340px; max-height: 400px; overflow-y: auto; z-index: 1050;">
+                    <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                        <strong>Powiadomienia</strong>
+                        <div class="d-flex gap-2">
+                            @if (_unreadCount > 0)
+                            {
+                                <button class="btn btn-sm btn-link text-decoration-none p-0" @onclick="MarkAllAsRead" title="Oznacz jako przeczytane">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M12.354 4.354a.5.5 0 0 0-.708-.708L5 10.293 1.854 7.146a.5.5 0 1 0-.708.708l3.5 3.5a.5.5 0 0 0 .708 0l7-7zm-4.208 7-.896-.897.707-.707.543.543 6.646-6.647a.5.5 0 0 1 .708.708l-7 7a.5.5 0 0 1-.708 0z"/>
+                                        <path d="m5.354 7.146.896.897-.707.707-.897-.896a.5.5 0 1 1 .708-.708z"/>
+                                    </svg>
+                                </button>
+                            }
+                            @if (_notifications != null && _notifications.Any())
+                            {
+                                <button class="btn btn-sm btn-link text-decoration-none p-0 text-danger" @onclick="DeleteAllNotifications" title="Usun wszystkie">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                    </svg>
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (_isLoading)
+                    {
+                        <div class="p-3 text-center">
+                            <span class="spinner-border spinner-border-sm"></span>
+                        </div>
+                    }
+                    else if (_notifications == null || !_notifications.Any())
+                    {
+                        <div class="p-3 text-center text-muted">
+                            Brak powiadomień
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var notification in _notifications)
+                        {
+                            <div class="d-flex align-items-start p-2 border-bottom @(notification.IsRead ? "" : "bg-light")">
+                                <div class="flex-grow-1" style="cursor: pointer;" @onclick="() => HandleNotificationClick(notification)">
+                                    <div class="d-flex justify-content-between">
+                                        <strong class="small @(notification.IsRead ? "text-muted" : "")">@notification.Title</strong>
+                                        <small class="text-muted">@FormatTime(notification.CreatedAt)</small>
+                                    </div>
+                                    <div class="small @(notification.IsRead ? "text-muted" : "")">
+                                        @notification.Message
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-link text-muted p-0 ms-2"
+                                        @onclick="() => DeleteNotification(notification)"
+                                        @onclick:stopPropagation="true"
+                                        title="Usun">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private List<NotificationDto>? _notifications;
+    private int _unreadCount = 0;
+    private bool _showDropdown = false;
+    private bool _isLoading = false;
+    private int? _currentUserId;
+    private Timer? _refreshTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(userIdClaim, out var userId))
+            {
+                _currentUserId = userId;
+                _unreadCount = await NotificationService.GetUnreadCountAsync(userId);
+
+                _refreshTimer = new Timer(async _ => await RefreshUnreadCount(), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(5));
+            }
+        }
+    }
+
+    private async Task RefreshUnreadCount()
+    {
+        if (_currentUserId.HasValue)
+        {
+            try
+            {
+                var newCount = await NotificationService.GetUnreadCountAsync(_currentUserId.Value);
+                if (newCount != _unreadCount)
+                {
+                    _unreadCount = newCount;
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    private async Task ToggleDropdown()
+    {
+        _showDropdown = !_showDropdown;
+
+        if (_showDropdown && _currentUserId.HasValue)
+        {
+            _isLoading = true;
+            StateHasChanged();
+
+            _notifications = await NotificationService.GetUserNotificationsAsync(_currentUserId.Value);
+            _unreadCount = await NotificationService.GetUnreadCountAsync(_currentUserId.Value);
+
+            _isLoading = false;
+        }
+    }
+
+    private async Task HandleNotificationClick(NotificationDto notification)
+    {
+        if (!notification.IsRead && _currentUserId.HasValue)
+        {
+            await NotificationService.MarkAsReadAsync(notification.Id, _currentUserId.Value);
+            notification.IsRead = true;
+            _unreadCount = Math.Max(0, _unreadCount - 1);
+        }
+
+        _showDropdown = false;
+
+        if (notification.RelatedIncidentId.HasValue)
+        {
+            Navigation.NavigateTo($"/Tickets/{notification.RelatedIncidentId}");
+        }
+    }
+
+    private async Task MarkAllAsRead()
+    {
+        if (_currentUserId.HasValue)
+        {
+            await NotificationService.MarkAllAsReadAsync(_currentUserId.Value);
+            if (_notifications != null)
+            {
+                foreach (var n in _notifications)
+                {
+                    n.IsRead = true;
+                }
+            }
+            _unreadCount = 0;
+        }
+    }
+
+    private async Task DeleteNotification(NotificationDto notification)
+    {
+        if (_currentUserId.HasValue)
+        {
+            await NotificationService.DeleteNotificationAsync(notification.Id, _currentUserId.Value);
+            _notifications?.Remove(notification);
+            if (!notification.IsRead)
+            {
+                _unreadCount = Math.Max(0, _unreadCount - 1);
+            }
+        }
+    }
+
+    private async Task DeleteAllNotifications()
+    {
+        if (_currentUserId.HasValue)
+        {
+            await NotificationService.DeleteAllNotificationsAsync(_currentUserId.Value);
+            _notifications?.Clear();
+            _unreadCount = 0;
+        }
+    }
+
+    private string FormatTime(DateTime createdAt)
+    {
+        var diff = DateTime.UtcNow - createdAt;
+        if (diff.TotalMinutes < 1) return "teraz";
+        if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes} min";
+        if (diff.TotalHours < 24) return $"{(int)diff.TotalHours} godz.";
+        return createdAt.ToLocalTime().ToString("dd.MM");
+    }
+
+    public void Dispose()
+    {
+        _refreshTimer?.Dispose();
+    }
+}

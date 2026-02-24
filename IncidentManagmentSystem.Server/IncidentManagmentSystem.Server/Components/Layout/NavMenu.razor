@@ -16,7 +16,7 @@
     <nav class="flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Strona główna
+                <span class="bi bi-house-door-fill" aria-hidden="true"></span> Strona główna
             </NavLink>
         </div>
 
@@ -26,36 +26,41 @@
                 {
                     <div class="nav-item px-3">
                         <NavLink class="nav-link" href="Admin/Users">
-                            <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Użytkownicy
+                            <span class="bi bi-people-fill" aria-hidden="true"></span> Użytkownicy
                         </NavLink>
                     </div>
                 }
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="CreateTicket/TicketCreation">
-                        <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Zgłoś usterke
+                        <span class="bi bi-exclamation-triangle-fill" aria-hidden="true"></span> Zgłoś incydent
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="Tickets">
+                        <span class="bi bi-ticket-detailed" aria-hidden="true"></span> Moje zgłoszenia
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Profile">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Mój profil
+                        <span class="bi bi-person-fill" aria-hidden="true"></span> Mój profil
                     </NavLink>
                 </div>
 
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Logout">
-                        <span class="bi bi-box-arrow-right-nav-menu" aria-hidden="true"></span> Wyloguj
+                        <span class="bi bi-box-arrow-right" aria-hidden="true"></span> Wyloguj
                     </NavLink>
                 </div>
             </Authorized>
             <NotAuthorized>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Zaloguj
+                        <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Zaloguj
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-plus-nav-menu" aria-hidden="true"></span> Zarejestruj
+                        <span class="bi bi-person-plus-fill" aria-hidden="true"></span> Zarejestruj
                     </NavLink>
                 </div>
             </NotAuthorized>

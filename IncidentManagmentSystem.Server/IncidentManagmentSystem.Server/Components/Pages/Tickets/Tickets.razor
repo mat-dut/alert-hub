@@ -1,0 +1,278 @@
+@page "/Tickets"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using IncidentManagmentSystem.Server.DTOs.Incident
+@using IncidentManagmentSystem.Server.DTOs.User
+@using IncidentManagmentSystem.Server.Interfaces
+@using IncidentManagmentSystem.Server.Models
+@using IncidentManagmentSystem.Server.Models.Enums
+@attribute [Authorize]
+@inject IIncidentService IncidentService
+@inject UserManager<User> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>@(_userRole == UserRole.User ? "Moje zgłoszenia" : "Zgłoszenia")</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0">@(_userRole == UserRole.User ? "Moje zgłoszenia" : "Zgłoszenia")</h3>
+
+    @if (_userRole != UserRole.User)
+    {
+        <div class="btn-group" role="group">
+            <button type="button"
+                    class="btn @(_filter == TicketFilter.All ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => SetFilter(TicketFilter.All)">
+                Wszystkie
+            </button>
+            <button type="button"
+                    class="btn @(_filter == TicketFilter.AssignedToMe ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => SetFilter(TicketFilter.AssignedToMe)">
+                Moje
+            </button>
+            <button type="button"
+                    class="btn @(_filter == TicketFilter.Unassigned ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => SetFilter(TicketFilter.Unassigned)">
+                Nieprzypisane
+            </button>
+        </div>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @_errorMessage
+        <button type="button" class="btn-close" @onclick="() => _errorMessage = null"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(_successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @_successMessage
+        <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+    </div>
+}
+
+@if (_isLoading)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Ładowanie...</span>
+        </div>
+    </div>
+}
+else if (FilteredIncidents == null || !FilteredIncidents.Any())
+{
+    <div class="alert alert-info">
+        @if (_userRole == UserRole.User)
+        {
+            <span>Nie masz jeszcze żadnych zgłoszeń. </span>
+            <a href="CreateTicket/TicketCreation">Utwórz nowe zgłoszenie</a>
+        }
+        else if (_filter == TicketFilter.AssignedToMe)
+        {
+            <span>Nie masz przypisanych zgłoszeń.</span>
+        }
+        else if (_filter == TicketFilter.Unassigned)
+        {
+            <span>Brak nieprzypisanych zgłoszeń.</span>
+        }
+        else
+        {
+            <span>Brak zgłoszeń w systemie.</span>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Tytuł</th>
+                    <th>Kategoria</th>
+                    <th>Priorytet</th>
+                    <th>Status</th>
+                    <th>Zgłaszający</th>
+                    <th>Przypisany do</th>
+                    <th>Data utworzenia</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var incident in FilteredIncidents!)
+                {
+                    <tr>
+                        <td>@incident.Id</td>
+                        <td>@incident.Title</td>
+                        <td>@incident.CategoryDisplayName</td>
+                        <td><span class="@incident.PriorityBadgeClass">@incident.PriorityDisplayName</span></td>
+                        <td><span class="@incident.StatusBadgeClass">@incident.StatusDisplayName</span></td>
+                        <td>@(incident.ReportedByName ?? "-")</td>
+                        <td>
+                            @if (incident.AssignedToId.HasValue)
+                            {
+                                @if (incident.AssignedToId == _currentUserId)
+                                {
+                                    <span class="badge bg-info">Ty</span>
+                                }
+                                else if (_userRole == UserRole.Administrator)
+                                {
+                                    <span>@incident.AssignedToName</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Przypisany</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>@incident.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <div class="d-flex gap-1 align-items-center">
+                                <a href="/Tickets/@incident.Id" class="btn btn-sm btn-outline-primary">Szczegóły</a>
+
+                                @if (_userRole == UserRole.Operator && !incident.AssignedToId.HasValue)
+                                {
+                                    <button class="btn btn-sm btn-outline-success"
+                                            @onclick="() => AssignToMe(incident.Id)"
+                                            disabled="@_isAssigning">
+                                        Przypisz do mnie
+                                    </button>
+                                }
+
+                                @if (_userRole == UserRole.Administrator)
+                                {
+                                    <div class="position-relative">
+                                        <button class="btn btn-sm @(incident.AssignedToId.HasValue ? "btn-outline-warning" : "btn-outline-success") dropdown-toggle"
+                                                type="button"
+                                                @onclick="() => ToggleDropdown(incident.Id)"
+                                                @onclick:stopPropagation="true"
+                                                disabled="@_isAssigning">
+                                            @(incident.AssignedToId.HasValue ? "Zmień" : "Przypisz")
+                                        </button>
+                                        @if (_openDropdownId == incident.Id)
+                                        {
+                                            <div class="dropdown-menu show position-absolute" style="z-index: 1050;">
+                                                @if (incident.AssignedToId != _currentUserId)
+                                                {
+                                                    <button class="dropdown-item" @onclick="() => AssignToMe(incident.Id)">
+                                                        Do mnie
+                                                    </button>
+                                                    <hr class="dropdown-divider">
+                                                }
+                                                @if (_operators != null)
+                                                {
+                                                    @foreach (var op in _operators.Where(o => o.Id != _currentUserId && o.Id != incident.AssignedToId))
+                                                    {
+                                                        <button class="dropdown-item" @onclick="() => AssignToOperator(incident.Id, op.Id)">
+                                                            @op.FullName
+                                                            <small class="text-muted">(@op.RoleDisplayName)</small>
+                                                        </button>
+                                                    }
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private enum TicketFilter { All, AssignedToMe, Unassigned }
+
+    private List<IncidentDto>? _incidents;
+    private List<UserDto>? _operators;
+    private bool _isLoading = true;
+    private bool _isAssigning;
+    private UserRole _userRole = UserRole.User;
+    private int _currentUserId;
+    private string? _errorMessage;
+    private string? _successMessage;
+    private int? _openDropdownId;
+    private TicketFilter _filter = TicketFilter.All;
+
+    private List<IncidentDto>? FilteredIncidents => _incidents?.Where(i => _filter switch
+    {
+        TicketFilter.AssignedToMe => i.AssignedToId == _currentUserId,
+        TicketFilter.Unassigned => !i.AssignedToId.HasValue,
+        _ => true
+    }).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userName = authState.User.Identity?.Name;
+
+        if (userName != null)
+        {
+            var user = await UserManager.FindByNameAsync(userName);
+            if (user != null)
+            {
+                _currentUserId = user.Id;
+                _userRole = user.Role;
+                _incidents = await IncidentService.GetIncidentsForUserAsync(user.Id, user.Role);
+
+                if (_userRole == UserRole.Administrator)
+                {
+                    _operators = await IncidentService.GetAvailableOperatorsAsync();
+                }
+            }
+        }
+
+        _isLoading = false;
+    }
+
+    private void SetFilter(TicketFilter filter)
+    {
+        _filter = filter;
+        _openDropdownId = null;
+    }
+
+    private void ToggleDropdown(int incidentId)
+    {
+        _openDropdownId = _openDropdownId == incidentId ? null : incidentId;
+    }
+
+    private async Task AssignToMe(int incidentId)
+    {
+        await AssignToOperator(incidentId, _currentUserId);
+    }
+
+    private async Task AssignToOperator(int incidentId, int operatorId)
+    {
+        _isAssigning = true;
+        _openDropdownId = null;
+        _errorMessage = null;
+        _successMessage = null;
+
+        var result = await IncidentService.AssignIncidentAsync(incidentId, operatorId, _currentUserId, _userRole);
+
+        if (result.Success)
+        {
+            var operatorName = operatorId == _currentUserId
+                ? "Ciebie"
+                : _operators?.FirstOrDefault(o => o.Id == operatorId)?.FullName ?? "operatora";
+            _successMessage = $"Zgłoszenie zostało przypisane do: {operatorName}";
+            _incidents = await IncidentService.GetIncidentsForUserAsync(_currentUserId, _userRole);
+        }
+        else
+        {
+            _errorMessage = result.Error;
+        }
+
+        _isAssigning = false;
+    }
+}

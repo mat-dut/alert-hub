@@ -1,0 +1,337 @@
+@page "/Tickets/{Id:int}"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Forms
+@using IncidentManagmentSystem.Server.DTOs.Incident
+@using IncidentManagmentSystem.Server.Interfaces
+@using IncidentManagmentSystem.Server.Models
+@using IncidentManagmentSystem.Server.Models.Enums
+@attribute [Authorize]
+@inject IIncidentService IncidentService
+@inject IFileService FileService
+@inject UserManager<User> UserManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Szczegóły zgłoszenia #@Id</PageTitle>
+
+@if (_isLoading)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Ładowanie...</span>
+        </div>
+    </div>
+}
+else if (_incident == null)
+{
+    <div class="alert alert-danger">
+        Zgłoszenie nie zostało znalezione lub nie masz do niego dostępu.
+    </div>
+    <a href="/Tickets" class="btn btn-secondary">Powrót do listy</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Zgłoszenie #@_incident.Id</h3>
+        <a href="/Tickets" class="btn btn-outline-secondary">Powrót do listy</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @_errorMessage
+            <button type="button" class="btn-close" @onclick="() => _errorMessage = null"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_successMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @_successMessage
+            <button type="button" class="btn-close" @onclick="() => _successMessage = null"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">@_incident.Title</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Status:</strong>
+                            <span class="@_incident.StatusBadgeClass ms-2">@_incident.StatusDisplayName</span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Priorytet:</strong>
+                            <span class="@_incident.PriorityBadgeClass ms-2">@_incident.PriorityDisplayName</span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Kategoria:</strong> @_incident.CategoryDisplayName
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Poziom wpływu:</strong> @GetImpactLevelDisplayName(_incident.ImpactLevel)
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Zgłaszający:</strong> @(_incident.ReportedByName ?? "-")
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Przypisany do:</strong> @(_incident.AssignedToName ?? "-")
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Data utworzenia:</strong> @_incident.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Ostatnia aktualizacja:</strong> @_incident.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                        </div>
+                    </div>
+
+                    @if (_incident.ResolvedAt.HasValue)
+                    {
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Data rozwiązania:</strong> @_incident.ResolvedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                            </div>
+                        </div>
+                    }
+
+                    @if (_incident.ClosedAt.HasValue)
+                    {
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Data zamknięcia:</strong> @_incident.ClosedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                            </div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(_incident.AffectedSystems))
+                    {
+                        <div class="mb-3">
+                            <strong>Dotknięte systemy:</strong>
+                            <p class="mt-1">@_incident.AffectedSystems</p>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <strong>Opis:</strong>
+                        <div class="mt-2 p-3 bg-light rounded">
+                            @_incident.Description
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (_updates != null && _updates.Any())
+            {
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Historia zmian</h5>
+                    </div>
+                    <div class="card-body">
+                        @foreach (var update in _updates)
+                        {
+                            <div class="border-start border-3 border-primary ps-3 mb-4">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <strong>@update.UserName</strong>
+                                        <span class="text-muted ms-2">@update.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                                    </div>
+                                    <div>
+                                        @if (update.OldStatus.HasValue)
+                                        {
+                                            <span class="badge bg-secondary">@update.OldStatusDisplayName</span>
+                                            <span class="mx-1">→</span>
+                                        }
+                                        <span class="badge bg-primary">@update.NewStatusDisplayName</span>
+                                    </div>
+                                </div>
+                                <p class="mb-2">@update.Message</p>
+                                @if (!string.IsNullOrEmpty(update.ImagePath))
+                                {
+                                    <div class="mt-2">
+                                        <a href="@update.ImagePath" target="_blank">
+                                            <img src="@update.ImagePath" alt="Screenshot" class="img-thumbnail" style="max-width: 400px; max-height: 300px;" />
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (_canChangeStatus)
+        {
+            <div class="col-lg-4">
+                <div class="card sticky-top" style="top: 20px;">
+                    <div class="card-header">
+                        <h5 class="mb-0">Zmień status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Nowy status</label>
+                            <select class="form-select" @bind="_newStatus">
+                                <option value="@IncidentStatus.New">Nowy</option>
+                                <option value="@IncidentStatus.InProgress">W trakcie</option>
+                                <option value="@IncidentStatus.Resolved">Rozwiązany</option>
+                                <option value="@IncidentStatus.Closed">Zamknięty</option>
+                                <option value="@IncidentStatus.Rejected">Odrzucony</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Wiadomość <span class="text-danger">*</span></label>
+                            <textarea class="form-control" rows="4" @bind="_updateMessage"
+                                      placeholder="Opisz co zostało zrobione..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Screenshot (opcjonalnie)</label>
+                            <InputFile class="form-control" OnChange="OnFileSelected" accept="image/*" />
+                            @if (_selectedFile != null)
+                            {
+                                <small class="text-muted">Wybrany plik: @_selectedFile.Name</small>
+                            }
+                        </div>
+
+                        <button class="btn btn-primary w-100" @onclick="UpdateStatus" disabled="@_isUpdating">
+                            @if (_isUpdating)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            }
+                            Zapisz zmianę
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private IncidentDto? _incident;
+    private List<IncidentUpdateDto>? _updates;
+    private bool _isLoading = true;
+    private bool _isUpdating;
+    private bool _canChangeStatus;
+    private int _currentUserId;
+    private UserRole _userRole;
+
+    private IncidentStatus _newStatus;
+    private string _updateMessage = string.Empty;
+    private IBrowserFile? _selectedFile;
+
+    private string? _errorMessage;
+    private string? _successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userName = authState.User.Identity?.Name;
+
+        if (userName != null)
+        {
+            var user = await UserManager.FindByNameAsync(userName);
+            if (user != null)
+            {
+                _currentUserId = user.Id;
+                _userRole = user.Role;
+                _incident = await IncidentService.GetIncidentByIdAsync(Id, user.Id, user.Role);
+
+                if (_incident != null)
+                {
+                    _newStatus = _incident.Status;
+                    _updates = await IncidentService.GetIncidentUpdatesAsync(Id);
+
+                    _canChangeStatus = _userRole == UserRole.Administrator ||
+                                       (_userRole == UserRole.Operator && _incident.AssignedToId == _currentUserId);
+                }
+            }
+        }
+
+        _isLoading = false;
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        _selectedFile = e.File;
+    }
+
+    private async Task UpdateStatus()
+    {
+        if (string.IsNullOrWhiteSpace(_updateMessage))
+        {
+            _errorMessage = "Wiadomość jest wymagana";
+            return;
+        }
+
+        _isUpdating = true;
+        _errorMessage = null;
+        _successMessage = null;
+
+        string? imagePath = null;
+
+        if (_selectedFile != null)
+        {
+            using var stream = _selectedFile.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            imagePath = await FileService.SaveImageAsync(stream, _selectedFile.Name);
+
+            if (imagePath == null)
+            {
+                _errorMessage = "Nie udało się przesłać pliku. Sprawdź format (jpg, png, gif, webp) i rozmiar (max 5MB).";
+                _isUpdating = false;
+                return;
+            }
+        }
+
+        var result = await IncidentService.UpdateStatusAsync(Id, _newStatus, _updateMessage, imagePath, _currentUserId, _userRole);
+
+        if (result.Success)
+        {
+            _successMessage = "Status został zaktualizowany";
+            _updateMessage = string.Empty;
+            _selectedFile = null;
+
+            _incident = await IncidentService.GetIncidentByIdAsync(Id, _currentUserId, _userRole);
+            _updates = await IncidentService.GetIncidentUpdatesAsync(Id);
+
+            if (_incident != null)
+            {
+                _newStatus = _incident.Status;
+            }
+        }
+        else
+        {
+            _errorMessage = result.Error;
+        }
+
+        _isUpdating = false;
+    }
+
+    private string GetImpactLevelDisplayName(ImpactLevel level) => level switch
+    {
+        ImpactLevel.None => "Brak",
+        ImpactLevel.Minor => "Niewielki",
+        ImpactLevel.Moderate => "Umiarkowany",
+        ImpactLevel.Severe => "Poważny",
+        ImpactLevel.Critical => "Krytyczny",
+        _ => level.ToString()
+    };
+}
